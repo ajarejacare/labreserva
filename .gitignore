@@ -1,0 +1,25 @@
+# Java compilado
+*.class
+
+# Arquivos empacotados
+*.jar
+*.war
+
+# Pastas de compilação
+target/
+build/
+bin/
+
+# IDE
+.classpath
+.project
+.settings/
+.idea/
+.vscode/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
