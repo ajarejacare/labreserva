@@ -11,6 +11,39 @@
       "item": [
         {
           "name": "POST login (admin)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Calcula datas que sempre respeitam as regras: dias úteis, no futuro e a menos de 30 dias.",
+                  "// Base = primeira segunda-feira a partir de hoje + 10 dias.",
+                  "const p = n => String(n).padStart(2, '0');",
+                  "const iso = x => x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate());",
+                  "const base = new Date(); base.setDate(base.getDate() + 10);",
+                  "while (base.getDay() !== 1) { base.setDate(base.getDate() + 1); }",
+                  "const soma = n => { const x = new Date(base); x.setDate(x.getDate() + n); return iso(x); };",
+                  "pm.collectionVariables.set('dataRecorrente', soma(0));   // segunda: 1ª ocorrência da recorrência",
+                  "pm.collectionVariables.set('dataSegundaSemana', soma(7)); // 2ª ocorrência (usada para forçar conflito)",
+                  "pm.collectionVariables.set('dataA', soma(1));            // terça",
+                  "pm.collectionVariables.set('dataB', soma(2));            // quarta",
+                  "pm.collectionVariables.set('dataSabado', soma(5));       // sábado (inválido de propósito)",
+                  "pm.collectionVariables.set('labCodigo', 'PM' + Date.now()); // código único a cada execução"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Perfil ADMIN e sem senha na resposta\", function () { const j = pm.response.json(); pm.expect(j.perfil).to.eql(\"ADMIN\"); pm.expect(j).to.not.have.property(\"senha\"); pm.expect(j).to.not.have.property(\"senhaHash\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -44,6 +77,17 @@
         },
         {
           "name": "POST logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -63,6 +107,18 @@
         },
         {
           "name": "GET me sem login (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -82,6 +138,18 @@
         },
         {
           "name": "POST login com senha errada (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -115,6 +183,18 @@
         },
         {
           "name": "POST login (aluno)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Perfil ALUNO\", function () { pm.expect(pm.response.json().perfil).to.eql(\"ALUNO\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -148,6 +228,18 @@
         },
         {
           "name": "GET me (logado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Devolve o aluno logado\", function () { pm.expect(pm.response.json().perfil).to.eql(\"ALUNO\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -172,6 +264,18 @@
       "item": [
         {
           "name": "GET laboratorios (aluno vê só ativos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Lista só laboratórios ativos\", function () { const l = pm.response.json(); pm.expect(l).to.be.an(\"array\").that.is.not.empty; l.forEach(x => pm.expect(x.ativo).to.eql(true)); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -190,6 +294,18 @@
         },
         {
           "name": "POST laboratorios como aluno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -222,6 +338,17 @@
         },
         {
           "name": "POST login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -255,6 +382,19 @@
         },
         {
           "name": "POST laboratorios (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('labId', pm.response.json().id);",
+                  "pm.test(\"Devolve o laboratório criado\", function () { pm.expect(pm.response.json().codigo).to.eql(pm.collectionVariables.get(\"labCodigo\")); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -287,6 +427,18 @@
         },
         {
           "name": "POST laboratorios com capacidade 0 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -319,6 +471,18 @@
         },
         {
           "name": "PUT laboratorios/{id} (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Dados atualizados\", function () { pm.expect(pm.response.json().capacidade).to.eql(25); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -352,6 +516,18 @@
         },
         {
           "name": "PUT laboratorios/{id} inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "header": [
@@ -390,6 +566,17 @@
       "item": [
         {
           "name": "POST login (professor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -423,6 +610,19 @@
         },
         {
           "name": "POST reservas/recorrentes (201, 3 semanas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('reservaRecorrenteId', pm.response.json()[0].id);",
+                  "pm.test(\"Criou 3 ocorrências CONFIRMADAS do mesmo grupo\", function () { const r = pm.response.json(); pm.expect(r).to.have.lengthOf(3); r.forEach(x => pm.expect(x.status).to.eql(\"CONFIRMADA\")); pm.expect(new Set(r.map(x => x.grupoRecorrencia)).size).to.eql(1); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -456,6 +656,19 @@
         },
         {
           "name": "POST reservas/recorrentes com conflito (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });",
+                  "pm.test(\"Erro informa as datas que falharam\", function () { pm.expect(pm.response.json().erro).to.include(pm.collectionVariables.get(\"dataSegundaSemana\")); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -489,6 +702,18 @@
         },
         {
           "name": "POST reservas/recorrentes com 1 semana (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -522,6 +747,18 @@
         },
         {
           "name": "POST reservas/recorrentes em sábado (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -555,6 +792,17 @@
         },
         {
           "name": "POST login (aluno)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -588,6 +836,18 @@
         },
         {
           "name": "POST reservas/recorrentes como aluno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -621,6 +881,18 @@
         },
         {
           "name": "POST reservas com 3 horas como aluno (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -653,6 +925,18 @@
         },
         {
           "name": "POST reservas sem campos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -685,6 +969,19 @@
         },
         {
           "name": "POST reservas (201, aluno gera PENDENTE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('reservaAId', pm.response.json().id);",
+                  "pm.test(\"Reserva de aluno nasce PENDENTE\", function () { pm.expect(pm.response.json().status).to.eql(\"PENDENTE\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -717,6 +1014,18 @@
         },
         {
           "name": "POST reservas na mesma faixa (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -749,6 +1058,18 @@
         },
         {
           "name": "POST reservas outra faixa (201, para recusar depois)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('reservaBId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -781,6 +1102,18 @@
         },
         {
           "name": "GET reservas (aluno vê só as suas)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Só reservas do próprio aluno\", function () { const r = pm.response.json(); pm.expect(r).to.be.an(\"array\").that.is.not.empty; const dono = new Set(r.map(x => x.usuarioId)); pm.expect(dono.size).to.eql(1); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -799,6 +1132,18 @@
         },
         {
           "name": "PATCH reservas/{id}/aprovar como aluno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
@@ -819,6 +1164,18 @@
         },
         {
           "name": "DELETE reservas/{id} de outra pessoa (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -838,6 +1195,17 @@
         },
         {
           "name": "POST login (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -871,6 +1239,18 @@
         },
         {
           "name": "GET reservas (admin, filtro status e laboratório)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Só PENDENTES do laboratório criado\", function () { const r = pm.response.json(); pm.expect(r.length).to.be.at.least(2); r.forEach(x => { pm.expect(x.status).to.eql(\"PENDENTE\"); pm.expect(String(x.laboratorioId)).to.eql(String(pm.collectionVariables.get(\"labId\"))); }); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -899,6 +1279,17 @@
         },
         {
           "name": "PATCH reservas/{id}/aprovar (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
@@ -919,6 +1310,18 @@
         },
         {
           "name": "PATCH reservas/{id}/aprovar inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
@@ -939,6 +1342,17 @@
         },
         {
           "name": "PATCH reservas/{id}/recusar (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
@@ -959,6 +1373,18 @@
         },
         {
           "name": "PATCH reservas/{id}/recusar inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "header": [],
@@ -979,6 +1405,17 @@
         },
         {
           "name": "DELETE reservas/{id} (204, admin cancela)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -998,6 +1435,18 @@
         },
         {
           "name": "DELETE reservas/{id} já cancelada (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -1017,6 +1466,18 @@
         },
         {
           "name": "DELETE reservas/{id} inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "header": [],
@@ -1041,6 +1502,18 @@
       "item": [
         {
           "name": "GET dashboard (admin, 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"DTO agregado completo\", function () { const d = pm.response.json(); pm.expect(d).to.have.all.keys(\"inicioSemana\", \"fimSemana\", \"ocupacaoSemanal\", \"reservasPorStatus\", \"laboratoriosMaisUsados\", \"horarioMaiorProcura\", \"usuariosOnline\"); pm.expect(d.reservasPorStatus).to.have.all.keys(\"PENDENTE\", \"CONFIRMADA\", \"RECUSADA\", \"CANCELADA\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -1059,6 +1532,17 @@
         },
         {
           "name": "POST login (aluno)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
@@ -1092,6 +1576,18 @@
         },
         {
           "name": "GET dashboard como aluno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -1115,6 +1611,17 @@
       "item": [
         {
           "name": "POST logout (a API pública não precisa de login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -1134,6 +1641,18 @@
         },
         {
           "name": "GET publico/agenda (200, sem login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Mostra só faixas ocupadas, sem dados de pessoas\", function () { const a = pm.response.json(); pm.expect(a.faixasOcupadas.length).to.be.at.least(1); a.faixasOcupadas.forEach(f => pm.expect(f).to.have.all.keys(\"data\", \"horaInicio\", \"horaFim\")); const texto = pm.response.text(); pm.expect(texto).to.not.include(\"Postman\"); pm.expect(texto).to.not.include(\"@\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -1163,6 +1682,18 @@
         },
         {
           "name": "GET publico/agenda laboratório inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Corpo é JSON no formato {erro}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
