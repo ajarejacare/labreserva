@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    N01 - DataSource com pool de conexões, gerenciado pelo Tomcat.
+
+    A aplicação não sabe usuário, senha nem endereço do banco: ela só pede
+    "jdbc/LabReservaDB" por JNDI (veja util/ConexaoFactory e o resource-ref do web.xml).
+
+    ANTES DE RODAR: troque o password abaixo pela senha do SEU MySQL.
+    (Não faça commit da sua senha real.)
+
+    O driver do MySQL (mysql-connector-j-*.jar) precisa estar na pasta lib/ do Tomcat,
+    porque quem cria o pool é o próprio Tomcat, e não a aplicação.
+-->
+<Context>
+    <Resource
+        name="jdbc/LabReservaDB"
+        auth="Container"
+        type="javax.sql.DataSource"
+
+        driverClassName="com.mysql.cj.jdbc.Driver"
+        url="jdbc:mysql://localhost:3306/labreserva?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=America/Sao_Paulo"
+        username="root"
+        password="TROQUE_PELA_SUA_SENHA"
+
+        maxTotal="20"
+        maxIdle="5"
+        minIdle="2"
+        maxWaitMillis="10000"
+
+        validationQuery="SELECT 1"
+        testOnBorrow="true"
+    />
+</Context>
