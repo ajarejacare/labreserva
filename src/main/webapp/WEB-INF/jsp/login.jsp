@@ -1,5 +1,5 @@
-
-<%@ page contentType="text/html;charset=UTF-8" %>
+<%@ page contentType="text/html;charset=UTF-8" session="false" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -11,7 +11,7 @@
     <h1>LabReserva</h1>
     <h2>Entrar</h2>
 
-    <p style="color:red">${erro}</p>
+    <p style="color:red"><c:out value="${erro}"/></p>
 
     <form method="post"
           action="${pageContext.request.contextPath}/login">
@@ -21,7 +21,7 @@
             type="email"
             id="email"
             name="email"
-            value="${cookie.emailLembrado.value}"
+            value="<c:out value='${cookie.emailLembrado.value}'/>"
             required
         >
 
