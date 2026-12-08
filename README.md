@@ -66,3 +66,19 @@ Senhas de teste, criadas pelo `schema.sql` (não são senhas reais):
 
 (Há também `professora@`, `aluno2@` e `aluna3@ifsp.edu.br`, com as mesmas senhas do perfil.)
 
+## Arquitetura
+
+### Camadas
+```
+Página (JSP) ──► Page Controller ─┐
+                                  ├─► Service ──► DAO ──► MySQL (pool JNDI)
+API REST ──► FrontController ─►Command ─┤
+Linha de comando (ImportadorReservas) ──┘
+```
+- **model / dao**: entidades e acesso ao banco com `PreparedStatement`.
+- **service**: contratos (`ReservaService`...) e implementações (`ReservaServiceImpl`...). **Todas as regras de negócio e de perfil estão aqui.** Nenhuma classe de service usa a API de Servlets, e o usuário autenticado entra como parâmetro. Por isso a web, a API e o importador usam exatamente as mesmas operações.
+- **web.page**: um Page Controller por página. Só traduz formulário → objeto e resposta → JSP.
+- **web.api**: `FrontController` (único servlet de `/api/*`) com uma tabela de rotas. Cada endpoint é um `Command`; criar um endpoint novo é só registrar mais um `Command` na tabela.
+- **dto**: toda entrada e saída JSON passa por DTOs. A conversão entre entidade e DTO acontece em um ponto só (`Montador`, e nos serviços ao montar listas). Nenhum DTO de usuário tem senha.
+- **validator**: devolvem a lista de **todos** os erros de uma vez.
+
