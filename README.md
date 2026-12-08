@@ -82,3 +82,9 @@ Linha de comando (ImportadorReservas) ──┘
 - **dto**: toda entrada e saída JSON passa por DTOs. A conversão entre entidade e DTO acontece em um ponto só (`Montador`, e nos serviços ao montar listas). Nenhum DTO de usuário tem senha.
 - **validator**: devolvem a lista de **todos** os erros de uma vez.
 
+### Onde ficam as transações (J05, J06, J07)
+Nos serviços, via `util.Transacao`, que abre a conexão, desliga o autocommit, dá `commit` no sucesso ou `rollback` em qualquer exceção, restaura o autocommit e devolve a conexão ao pool (N03). O DAO nunca controla transação: recebe a `Connection` pronta.
+- **Criar reserva**: o laboratório é travado (`SELECT ... FOR UPDATE`), o conflito é verificado e a reserva é inserida na mesma transação. Duas requisições simultâneas para a mesma faixa não geram duas reservas.
+- **Reserva recorrente**: todas as semanas são verificadas antes de gravar; se qualquer uma falhar, nada é gravado e o erro lista as datas.
+- **Aprovar**: trava a reserva e o laboratório, confere o conflito de novo e muda o status na mesma transação.
+
