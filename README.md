@@ -114,3 +114,39 @@ A aplicação web obtém conexões **somente por JNDI** (`java:comp/env/jdbc/Lab
 
 Na interface web, as páginas de erro 403, 404 e 500 são próprias. Na API todo erro é `{"erro": "..."}`.
 
+## API e Postman
+
+A pasta `postman/` tem a coleção (`LabReserva.postman_collection.json`) e o ambiente (`LabReserva.postman_environment.json`, com `baseUrl` e os usuários de teste).
+
+### Como rodar
+1. No Postman: **Import** → selecione os dois arquivos da pasta `postman/`.
+2. Escolha o ambiente **LabReserva** (canto superior direito). Se o Tomcat não estiver em `localhost:8080/labreserva`, altere `baseUrl`.
+3. Recrie o banco (`mysql -u root -p < schema.sql`) e suba a aplicação.
+4. Clique com o botão direito na coleção → **Run collection** → **Run LabReserva**. As requisições rodam em sequência, de cima para baixo; todas têm testes na aba *Tests*.
+
+A coleção calcula sozinha as datas (dias úteis, no futuro e a menos de 30 dias) e cria um laboratório novo a cada execução, então também pode ser executada mais de uma vez no mesmo banco.
+
+Resultado do Collection Runner: **43 requisições, 76 testes, 0 falhas**.
+
+![Resultado do Collection Runner](docs/prints/collection-runner.png)
+
+### Endpoints
+| Método | Endpoint | Acesso | Status |
+|---|---|---|---|
+| POST | `/api/auth/login` | todos | 200 · 401 |
+| POST | `/api/auth/logout` | logado | 204 |
+| GET | `/api/auth/me` | logado | 200 · 401 |
+| GET | `/api/laboratorios` | logado | 200 |
+| POST | `/api/laboratorios` | ADMIN | 201 · 400 · 403 |
+| PUT | `/api/laboratorios/{id}` | ADMIN | 200 · 400 · 403 · 404 |
+| GET | `/api/reservas` | logado | 200 |
+| POST | `/api/reservas` | logado | 201 · 400 · 409 · 422 |
+| POST | `/api/reservas/recorrentes` | PROFESSOR/ADMIN | 201 · 400 · 403 · 409 · 422 |
+| DELETE | `/api/reservas/{id}` | dono/ADMIN | 204 · 403 · 404 · 422 |
+| PATCH | `/api/reservas/{id}/aprovar` | ADMIN | 204 · 403 · 404 · 409 |
+| PATCH | `/api/reservas/{id}/recusar` | ADMIN | 204 · 403 · 404 |
+| GET | `/api/dashboard` | ADMIN | 200 · 403 |
+| GET | `/api/publico/agenda?lab=&data=` | sem login | 200 · 404 |
+
+Datas no formato `AAAA-MM-DD` e horas em `HH:mm`. Todo erro responde `{"erro": "..."}`: **409** para conflito de horário e **422** para regra violada.
+
