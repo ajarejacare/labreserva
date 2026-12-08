@@ -150,3 +150,15 @@ Resultado do Collection Runner: **43 requisições, 76 testes, 0 falhas**.
 
 Datas no formato `AAAA-MM-DD` e horas em `HH:mm`. Todo erro responde `{"erro": "..."}`: **409** para conflito de horário e **422** para regra violada.
 
+## Telas
+
+| Página | Acesso | Print |
+|---|---|---|
+| `/login` | todos | ![login](docs/prints/login.png) |
+| `/agenda` | logado | ![agenda](docs/prints/agenda.png) |
+| `/reservas/nova` | logado | ![nova reserva](docs/prints/nova-reserva.png) |
+| `/minhas-reservas` | logado | ![minhas reservas](docs/prints/minhas-reservas.png) |
+| `/admin/pendentes` | ADMIN | ![pendentes](docs/prints/admin-pendentes.png) |
+| `/admin/laboratorios` | ADMIN | ![laboratórios](docs/prints/admin-laboratorios.png) |
+| `/admin/dashboard` | ADMIN | ![dashboard](docs/prints/admin-dashboard.png) |
+
