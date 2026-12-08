@@ -22,3 +22,47 @@ Além das páginas, há uma **API REST** (`/api/*`) com as mesmas operações e 
 | Gson | 2.11.0 |
 | Build | Maven 3.9+ |
 
+## Como executar
+
+### 1. Banco de dados
+```bash
+mysql -u root -p < schema.sql
+```
+O script cria o banco `labreserva`, as tabelas e os dados de teste (4 laboratórios, sendo um inativo, e reservas passadas e futuras em todos os status).
+
+### 2. Conexão (`context.xml`)
+Em `src/main/webapp/META-INF/context.xml` troque `TROQUE_PELA_SUA_SENHA` pela senha do seu MySQL (e `username`/`url`, se for preciso). **Não faça commit da senha real.**
+
+Copie o driver `mysql-connector-j-9.1.0.jar` para a pasta `lib/` do Tomcat: o pool de conexões é criado pelo servidor, não pela aplicação.
+
+### 3. Deploy no Tomcat 11
+```bash
+mvn clean package
+cp target/labreserva.war $CATALINA_HOME/webapps/
+$CATALINA_HOME/bin/startup.sh        # no Windows: startup.bat
+```
+Abra <http://localhost:8080/labreserva/>.
+
+### 4. Importador de linha de comando
+Roda **fora** do Tomcat. Com o MySQL no ar:
+```bash
+mvn -q compile exec:java \
+  -Dexec.mainClass=br.edu.ifsp.labreserva.cli.ImportadorReservas \
+  -Dexec.classpathScope=compile \
+  -Dexec.args="--csv exemplos/reservas-semestre.csv --email admin@ifsp.edu.br --senha admin123 --db-url jdbc:mysql://localhost:3306/labreserva --db-usuario root --db-senha SUA_SENHA"
+```
+As opções do banco e do administrador também aceitam variáveis de ambiente: `LABRESERVA_DB_URL`, `LABRESERVA_DB_USUARIO`, `LABRESERVA_DB_SENHA`, `LABRESERVA_ADMIN_EMAIL`, `LABRESERVA_ADMIN_SENHA`.
+
+O CSV tem cabeçalho e as colunas `email;laboratorio;data;inicio;fim;participantes;finalidade;semanas` (`semanas` é opcional; de 2 a 8 cria reserva recorrente). O programa mostra `OK` ou o motivo do erro de cada linha e **continua** nas seguintes. Veja `exemplos/reservas-semestre.csv` (ajuste as datas para dias úteis dentro dos próximos 30 dias).
+
+### Usuários de teste
+Senhas de teste, criadas pelo `schema.sql` (não são senhas reais):
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Administrador | `admin@ifsp.edu.br` | `admin123` |
+| Professor | `professor@ifsp.edu.br` | `prof123` |
+| Aluno | `aluno@ifsp.edu.br` | `aluno123` |
+
+(Há também `professora@`, `aluno2@` e `aluna3@ifsp.edu.br`, com as mesmas senhas do perfil.)
+
