@@ -88,3 +88,9 @@ Nos serviços, via `util.Transacao`, que abre a conexão, desliga o autocommit, 
 - **Reserva recorrente**: todas as semanas são verificadas antes de gravar; se qualquer uma falhar, nada é gravado e o erro lista as datas.
 - **Aprovar**: trava a reserva e o laboratório, confere o conflito de novo e muda o status na mesma transação.
 
+### Ordem dos filtros (`web.xml`) e justificativa
+1. **FiltroEncoding**: primeiro de todos, para que qualquer leitura de parâmetro ou escrita de resposta feita pelos filtros seguintes já use UTF-8. Depois que um parâmetro é lido, não dá mais para trocar a codificação.
+2. **FiltroAuditoria**: envolve o resto da cadeia, então mede a duração total e registra o status final, inclusive quando a requisição é barrada (302, 401, 403).
+3. **FiltroAutenticacao**: barra quem não está logado antes de qualquer regra de perfil. Não cria sessão.
+4. **FiltroAutorizacao**: só faz sentido depois de saber quem é o usuário. Responde 403 para quem não é ADMIN nas rotas administrativas.
+
