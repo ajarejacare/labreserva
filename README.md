@@ -99,3 +99,6 @@ O **usuário logado** vai na **sessão**: é dado sensível para o servidor, que
 
 A sessão guarda um único objeto (`UsuarioSessao`: id, nome e perfil), nunca a senha. A única outra coisa que passa por ela é a mensagem de confirmação do padrão PRG, que é removida na primeira exibição.
 
+### Conexão do importador (N02)
+A aplicação web obtém conexões **somente por JNDI** (`java:comp/env/jdbc/LabReservaDB`, pool declarado em `META-INF/context.xml`), sem `DriverManager`. O importador roda fora do Tomcat, onde não existe JNDI. Por isso ele monta o próprio `DataSource` (`cli.FonteDeDadosSimples`, que usa `DriverManager` e fica restrito ao pacote `cli`) com os dados recebidos por argumento ou variável de ambiente, e o entrega a `ConexaoFactory.configurar(...)` antes de chamar os serviços.
+
