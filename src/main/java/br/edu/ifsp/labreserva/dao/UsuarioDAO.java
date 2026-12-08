@@ -42,6 +42,14 @@ public class UsuarioDAO {
         return buscarUm(conn, "SELECT " + COLUNAS + " FROM usuarios WHERE email = ?", email);
     }
 
+    /**
+     * Trava a linha do usuário até o fim da transação. Serve para que duas reservas
+     * simultâneas do mesmo aluno (em laboratórios diferentes) não furem o limite de 2.
+     */
+    public Optional<Usuario> buscarPorIdParaAtualizar(Connection conn, long id) {
+        return buscarUm(conn, "SELECT " + COLUNAS + " FROM usuarios WHERE id = ? FOR UPDATE", id);
+    }
+
     private Optional<Usuario> buscarUm(Connection conn, String sql, Object parametro) {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setObject(1, parametro);
