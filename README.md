@@ -102,3 +102,15 @@ A sessão guarda um único objeto (`UsuarioSessao`: id, nome e perfil), nunca a 
 ### Conexão do importador (N02)
 A aplicação web obtém conexões **somente por JNDI** (`java:comp/env/jdbc/LabReservaDB`, pool declarado em `META-INF/context.xml`), sem `DriverManager`. O importador roda fora do Tomcat, onde não existe JNDI. Por isso ele monta o próprio `DataSource` (`cli.FonteDeDadosSimples`, que usa `DriverManager` e fica restrito ao pacote `cli`) com os dados recebidos por argumento ou variável de ambiente, e o entrega a `ConexaoFactory.configurar(...)` antes de chamar os serviços.
 
+### Exceções → HTTP
+| Exceção | Status |
+|---|---|
+| `DadosInvalidosException` | 400 |
+| `CredenciaisInvalidasException` | 401 |
+| `AcessoNegadoException` | 403 |
+| `NaoEncontradoException` | 404 |
+| `ConflitoHorarioException` | 409 |
+| `RegraNegocioException` | 422 |
+
+Na interface web, as páginas de erro 403, 404 e 500 são próprias. Na API todo erro é `{"erro": "..."}`.
+
