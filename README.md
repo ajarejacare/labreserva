@@ -94,3 +94,8 @@ Nos serviços, via `util.Transacao`, que abre a conexão, desliga o autocommit, 
 3. **FiltroAutenticacao**: barra quem não está logado antes de qualquer regra de perfil. Não cria sessão.
 4. **FiltroAutorizacao**: só faz sentido depois de saber quem é o usuário. Responde 403 para quem não é ADMIN nas rotas administrativas.
 
+### Cookie × sessão (S05)
+O **usuário logado** vai na **sessão**: é dado sensível para o servidor, que expira em 30 minutos de inatividade e some no logout. Já o **último laboratório consultado** é só uma preferência de conforto: não é sensível, não pode depender de estar logado e deve sobreviver ao logout e ao fim da sessão (por isso o cookie dura 30 dias). Se estivesse na sessão, seria perdido toda vez que o usuário saísse. Pelo mesmo motivo, o "lembrar meu e-mail" também é cookie (só o e-mail, `HttpOnly`, 30 dias).
+
+A sessão guarda um único objeto (`UsuarioSessao`: id, nome e perfil), nunca a senha. A única outra coisa que passa por ela é a mensagem de confirmação do padrão PRG, que é removida na primeira exibição.
+
