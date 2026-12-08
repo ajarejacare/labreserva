@@ -5,177 +5,138 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
-import br.edu.ifsp.labreserva.model.enums.Perfil;
-import br.edu.ifsp.labreserva.service.RegraNegocioException;
+import br.edu.ifsp.labreserva.service.AplicacaoException;
+import br.edu.ifsp.labreserva.service.LaboratorioService;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
 import br.edu.ifsp.labreserva.service.ReservaService;
-import br.edu.ifsp.labreserva.util.ConexaoFactory;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
+/**
+ * Página /reservas/nova (Page Controller + PRG).
+ *
+ * - Erro de validação ou regra violada: volta ao formulário por FORWARD, com as
+ *   mensagens e os campos preenchidos.
+ * - Sucesso: REDIRECT para /minhas-reservas com uma mensagem exibida uma só vez.
+ *
+ * Este controller só traduz o formulário em objeto e a resposta em página. Quem decide
+ * se aluno pode repetir semanalmente, conflito, limites etc. é o ReservaService.
+ */
 @WebServlet("/reservas/nova")
 public class NovaReservaServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final ReservaService reservaService = new ReservaService();
+    private final ReservaService reservaService = new ReservaServiceImpl();
+    private final LaboratorioService laboratorioService = new LaboratorioServiceImpl();
     private final ReservaValidator validator = new ReservaValidator();
-    private final LaboratorioDAO laboratorioDAO = new LaboratorioDAO();
 
     @Override
-    protected void doGet(
-            HttpServletRequest request,
-            HttpServletResponse response
-    ) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
 
-        carregarLaboratorios(request);
+        // A agenda pode mandar laboratório, data e horas já preenchidos pela URL.
+        try {
+            Reserva sugestao = lerFormulario(request);
+            request.setAttribute("reserva", sugestao);
+        } catch (RuntimeException ignorada) {
+            // Parâmetros inválidos na URL: abre o formulário vazio.
+        }
 
-        request.getRequestDispatcher(
-            "/WEB-INF/jsp/nova-reserva.jsp"
-        ).forward(request, response);
+        mostrarFormulario(request, response);
     }
 
     @Override
-    protected void doPost(
-            HttpServletRequest request,
-            HttpServletResponse response
-    ) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
 
-        Reserva reserva = new Reserva();
-        int semanas = 1;
+        UsuarioSessao usuario = PaginaUtil.usuario(request);
+        Reserva reserva;
+        int semanas;
 
         try {
-            String labParam = request.getParameter("laboratorioId");
-            if (labParam != null && !labParam.isBlank()) {
-                reserva.setLaboratorioId(Long.parseLong(labParam));
-            }
-
-            String dataParam = request.getParameter("data");
-            if (dataParam != null && !dataParam.isBlank()) {
-                reserva.setData(LocalDate.parse(dataParam));
-            }
-
-            String inicioParam = request.getParameter("horaInicio");
-            if (inicioParam != null && !inicioParam.isBlank()) {
-                reserva.setHoraInicio(LocalTime.parse(inicioParam));
-            }
-
-            String fimParam = request.getParameter("horaFim");
-            if (fimParam != null && !fimParam.isBlank()) {
-                reserva.setHoraFim(LocalTime.parse(fimParam));
-            }
-
-            String partParam = request.getParameter("participantes");
-            if (partParam != null && !partParam.isBlank()) {
-                reserva.setParticipantes(Integer.parseInt(partParam));
-            }
-
-            reserva.setFinalidade(request.getParameter("finalidade"));
-
-            String semanasParametro = request.getParameter("semanas");
-            if (semanasParametro != null && !semanasParametro.isBlank()) {
-                semanas = Integer.parseInt(semanasParametro.trim());
-            }
-
-        } catch (Exception e) {
+            reserva = lerFormulario(request);
+            semanas = lerSemanas(request);
+        } catch (RuntimeException e) {
             request.setAttribute("erro", "Preencha todos os campos corretamente.");
-            request.setAttribute("reserva", reserva);
-            carregarLaboratorios(request);
-
-            request.getRequestDispatcher(
-                "/WEB-INF/jsp/nova-reserva.jsp"
-            ).forward(request, response);
+            mostrarFormulario(request, response);
             return;
         }
 
-        HttpSession sessao = request.getSession(false);
-        UsuarioSessao usuarioSessao =
-            sessao != null ? (UsuarioSessao) sessao.getAttribute("usuario") : null;
-
-        if (usuarioSessao == null) {
-            response.sendRedirect(request.getContextPath() + "/login");
-            return;
-        }
-
-        if (semanas != 1 && usuarioSessao.getPerfil() == Perfil.ALUNO) {
-            request.setAttribute(
-                "erro", "Somente professores e administradores podem criar reservas recorrentes."
-            );
-            request.setAttribute("reserva", reserva);
-            carregarLaboratorios(request);
-
-            request.getRequestDispatcher(
-                "/WEB-INF/jsp/nova-reserva.jsp"
-            ).forward(request, response);
-            return;
-        }
-
-        boolean recorrente = semanas != 1;
-        List<String> erros = validator.validar(reserva, usuarioSessao.getPerfil(), recorrente);
-
+        List<String> erros = validator.validar(reserva, usuario.getPerfil());
         if (!erros.isEmpty()) {
             request.setAttribute("erros", erros);
             request.setAttribute("reserva", reserva);
-            carregarLaboratorios(request);
-
-            request.getRequestDispatcher(
-                "/WEB-INF/jsp/nova-reserva.jsp"
-            ).forward(request, response);
+            mostrarFormulario(request, response);
             return;
         }
 
-        Usuario usuario = new Usuario();
-        usuario.setId(usuarioSessao.getId());
-        usuario.setNome(usuarioSessao.getNome());
-        usuario.setPerfil(usuarioSessao.getPerfil());
-
         try {
-            if (recorrente) {
+            if (semanas > 1) {
                 reservaService.reservarRecorrente(usuario, reserva, semanas);
-                sessao.setAttribute(
-                    "mensagem", "Reservas recorrentes criadas com sucesso."
-                );
+                PaginaUtil.avisar(request, "Reservas recorrentes criadas com sucesso.");
             } else {
                 reservaService.reservar(usuario, reserva);
-                sessao.setAttribute(
-                    "mensagem", "Reserva solicitada com sucesso."
-                );
+                PaginaUtil.avisar(request, "Reserva solicitada com sucesso.");
             }
 
-            response.sendRedirect(
-                request.getContextPath() + "/minhas-reservas"
-            );
+            response.sendRedirect(PaginaUtil.caminho(request, "/minhas-reservas"));
 
-        } catch (RegraNegocioException e) {
+        } catch (AplicacaoException e) {
             request.setAttribute("erro", e.getMessage());
             request.setAttribute("reserva", reserva);
-            carregarLaboratorios(request);
-
-            request.getRequestDispatcher(
-                "/WEB-INF/jsp/nova-reserva.jsp"
-            ).forward(request, response);
+            mostrarFormulario(request, response);
         }
     }
 
-    private void carregarLaboratorios(HttpServletRequest request)
-            throws ServletException {
+    private Reserva lerFormulario(HttpServletRequest request) {
+        Reserva reserva = new Reserva();
 
-        try (var conn = ConexaoFactory.obterConexao()) {
-            request.setAttribute(
-                "laboratorios", laboratorioDAO.listarAtivos(conn)
-            );
-        } catch (Exception e) {
-            throw new ServletException(
-                "Erro ao carregar laboratórios.", e
-            );
+        String lab = request.getParameter("laboratorioId");
+        if (lab != null && !lab.isBlank()) {
+            reserva.setLaboratorioId(Long.parseLong(lab.trim()));
         }
+
+        String data = request.getParameter("data");
+        if (data != null && !data.isBlank()) {
+            reserva.setData(LocalDate.parse(data.trim()));
+        }
+
+        String inicio = request.getParameter("horaInicio");
+        if (inicio != null && !inicio.isBlank()) {
+            reserva.setHoraInicio(LocalTime.parse(inicio.trim()));
+        }
+
+        String fim = request.getParameter("horaFim");
+        if (fim != null && !fim.isBlank()) {
+            reserva.setHoraFim(LocalTime.parse(fim.trim()));
+        }
+
+        String participantes = request.getParameter("participantes");
+        if (participantes != null && !participantes.isBlank()) {
+            reserva.setParticipantes(Integer.parseInt(participantes.trim()));
+        }
+
+        reserva.setFinalidade(request.getParameter("finalidade"));
+        return reserva;
+    }
+
+    private int lerSemanas(HttpServletRequest request) {
+        String valor = request.getParameter("semanas");
+        return valor == null || valor.isBlank() ? 1 : Integer.parseInt(valor.trim());
+    }
+
+    private void mostrarFormulario(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setAttribute("laboratorios",
+                laboratorioService.listarAtivos(PaginaUtil.usuario(request)));
+        request.getRequestDispatcher("/WEB-INF/jsp/nova-reserva.jsp").forward(request, response);
     }
 }

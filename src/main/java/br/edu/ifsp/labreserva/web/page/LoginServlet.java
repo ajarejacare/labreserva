@@ -5,7 +5,8 @@ import java.io.IOException;
 
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.AuthService;
-import br.edu.ifsp.labreserva.service.RegraNegocioException;
+import br.edu.ifsp.labreserva.service.AuthServiceImpl;
+import br.edu.ifsp.labreserva.service.CredenciaisInvalidasException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.Cookie;
@@ -19,7 +20,7 @@ public class LoginServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
-    private final AuthService authService = new AuthService();
+    private final AuthService authService = new AuthServiceImpl();
 
     @Override
     protected void doGet(
@@ -79,9 +80,9 @@ public class LoginServlet extends HttpServlet {
                 request.getContextPath() + "/agenda"
             );
 
-        } catch (RegraNegocioException e) {
+        } catch (CredenciaisInvalidasException e) {
             request.setAttribute(
-                "erro", "E-mail ou senha inválidos."
+                "erro", e.getMessage()
             );
 
             request.getRequestDispatcher(
