@@ -1,52 +1,28 @@
-
 package br.edu.ifsp.labreserva.service;
 
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.Optional;
-
-import br.edu.ifsp.labreserva.dao.UsuarioDAO;
-import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
-import br.edu.ifsp.labreserva.util.ConexaoFactory;
 
-public class AuthService {
+/**
+ * Contrato de autenticação (S01). Usado pelo login da web, pela API e pelo
+ * importador de linha de comando.
+ */
+public interface AuthService {
 
-    private final UsuarioDAO usuarioDAO = new UsuarioDAO();
+    /**
+     * Confere e-mail e senha.
+     *
+     * @return os dados que ficam na sessão (id, nome e perfil - nunca a senha)
+     * @throws CredenciaisInvalidasException se o e-mail não existe OU a senha está errada;
+     *         a mensagem é a mesma nos dois casos para não revelar quais e-mails existem
+     */
+    UsuarioSessao autenticar(String email, String senha);
 
-    public UsuarioSessao autenticar(String email, String senha) {
-        if (email == null || senha == null
-                || email.trim().isEmpty() || senha.isEmpty()) {
-            throw new RegraNegocioException(
-                "E-mail ou senha inválidos."
-            );
-        }
-
-        try (Connection conn = ConexaoFactory.obterConexao()) {
-            Optional<Usuario> resultado =
-                usuarioDAO.buscarPorEmail(conn, email.trim());
-
-            if (resultado.isEmpty()
-                    || !SenhaUtil.verificar(
-                        senha, resultado.get().getSenhaHash()
-                    )) {
-                throw new RegraNegocioException(
-                    "E-mail ou senha inválidos."
-                );
-            }
-
-            Usuario usuario = resultado.get();
-
-            return new UsuarioSessao(
-                usuario.getId(),
-                usuario.getNome(),
-                usuario.getPerfil()
-            );
-
-        } catch (SQLException e) {
-            throw new RegraNegocioException(
-                "Não foi possível realizar o login.", e
-            );
-        }
-    }
+    /**
+     * Busca um usuário pelo e-mail. Só o administrador pode usar; serve para o
+     * importador criar reservas em nome do dono de cada linha do CSV.
+     *
+     * @throws AcessoNegadoException se quem pede não é ADMIN
+     * @throws NaoEncontradoException se não existe usuário com esse e-mail
+     */
+    UsuarioSessao obterPorEmail(UsuarioSessao administrador, String email);
 }

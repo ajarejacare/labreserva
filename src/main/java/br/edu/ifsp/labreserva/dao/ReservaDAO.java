@@ -66,6 +66,17 @@ public class ReservaDAO {
         return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
     }
 
+    /**
+     * Lê a reserva e trava a linha até o fim da transação (SELECT ... FOR UPDATE).
+     * Usado em aprovar, recusar e cancelar: se duas pessoas agirem sobre a mesma
+     * reserva ao mesmo tempo, a segunda espera e enxerga o status já atualizado.
+     */
+    public Optional<Reserva> buscarPorIdParaAtualizar(Connection conn, long id) {
+        String sql = "SELECT " + COLUNAS + " FROM reservas WHERE id = ? FOR UPDATE";
+        List<Reserva> lista = consultar(conn, sql, id);
+        return lista.isEmpty() ? Optional.empty() : Optional.of(lista.get(0));
+    }
+
     /** Altera só o status (aprovar, recusar, cancelar). */
     public void atualizarStatus(Connection conn, long id, StatusReserva novoStatus) {
         String sql = "UPDATE reservas SET status = ? WHERE id = ?";
@@ -107,6 +118,34 @@ public class ReservaDAO {
         String sql = "SELECT " + COLUNAS + " FROM reservas WHERE laboratorio_id = ? AND data = ? AND "
                 + ATIVAS + " AND hora_inicio < ? AND hora_fim > ? AND id <> ?";
         return consultar(conn, sql, laboratorioId, data, horaFim, horaInicio, ignorarId);
+    }
+
+    /**
+     * Listagem com filtros opcionais (qualquer um pode ser null).
+     * Usada por GET /api/reservas: o usuário comum vê só as suas (usuarioId preenchido)
+     * e o ADMIN vê todas, podendo filtrar por status e laboratório.
+     * Os valores sempre entram por "?" - só o texto fixo do SQL é montado aos poucos.
+     */
+    public List<Reserva> listarPorFiltros(Connection conn, Long usuarioId,
+            StatusReserva status, Long laboratorioId) {
+        StringBuilder sql = new StringBuilder("SELECT " + COLUNAS + " FROM reservas WHERE 1 = 1");
+        List<Object> parametros = new ArrayList<>();
+
+        if (usuarioId != null) {
+            sql.append(" AND usuario_id = ?");
+            parametros.add(usuarioId);
+        }
+        if (status != null) {
+            sql.append(" AND status = ?");
+            parametros.add(status.name());
+        }
+        if (laboratorioId != null) {
+            sql.append(" AND laboratorio_id = ?");
+            parametros.add(laboratorioId);
+        }
+        sql.append(" ORDER BY data DESC, hora_inicio DESC");
+
+        return consultar(conn, sql.toString(), parametros.toArray());
     }
 
     /** Limite do aluno: reservas ativas que ainda não começaram. */

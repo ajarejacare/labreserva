@@ -1,0 +1,10 @@
+email;laboratorio;data;inicio;fim;participantes;finalidade;semanas
+professor@ifsp.edu.br;LAB-01;2026-12-14;08:00;10:00;25;Aula de Desenvolvimento Web;3
+professora@ifsp.edu.br;LAB-02;2026-12-15;14:00;16:00;15;"Aula de redes, turma B";
+aluno@ifsp.edu.br;LAB-03;2026-12-16;10:00;12:00;6;Estudo em grupo;
+aluno2@ifsp.edu.br;LAB-03;2026-12-16;11:00;13:00;6;Esta linha conflita com a anterior;
+professor@ifsp.edu.br;LAB-99;2026-12-17;08:00;10:00;10;Laboratorio que nao existe;
+professor@ifsp.edu.br;LAB-01;2026-12-19;08:00;10:00;10;Cai no sabado;
+fulano@ifsp.edu.br;LAB-01;2026-12-18;08:00;10:00;10;Usuario que nao existe;
+professor@ifsp.edu.br;LAB-01;2026-12-18;8h;10:00;10;Hora escrita errada;
+professor@ifsp.edu.br;LAB-01;2026-12-18;08:00;10:00;10;Ultima linha, esta e valida;
