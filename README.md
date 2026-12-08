@@ -168,4 +168,3 @@ Datas no formato `AAAA-MM-DD` e horas em `HH:mm`. Todo erro responde `{"erro": "
 |---|---|---|
 | Eric Rizzo Cesar | AQ3038203 | J W F S |
 | Guilherme Sassaki Kawamoto | AQ303884X | N L D A G TF |
-| _Nome do integrante 3_ | _prontuário_ | _temas_ |
