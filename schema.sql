@@ -93,7 +93,7 @@ INSERT IGNORE INTO usuarios (nome, email, senha_hash, perfil) VALUES
     ('Aluno Teste Dois', 'aluno2@ifsp.edu.br',
      '210000:jCepJpqBuRjteJwNG4EA6g==:9VkG9Sdlzj2jwR2DU9RX1cYwMI3QJDwrVrPvOFOt6HM=', 'ALUNO'),
     ('Aluna Teste Tres', 'aluna3@ifsp.edu.br',
-     '210000:jCepJpqBuRjteJwNG4EA6g==:9VkG9Sdlzj2jwR2DU9RX1cYwMI3QJDwrPvOFOt6HM=', 'ALUNO');
+     '210000:jCepJpqBuRjteJwNG4EA6g==:9VkG9Sdlzj2jwR2DU9RX1cYwMI3QJDwrVrPvOFOt6HM=', 'ALUNO');
 
 INSERT IGNORE INTO laboratorios (codigo, nome, capacidade, recursos, ativo) VALUES
     ('LAB-01', 'Laboratorio de Informatica', 30,
