@@ -1,0 +1,20 @@
+<style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #222; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+    nav { background: #2e7d32; padding: 10px 16px; display: flex; gap: 16px; align-items: center; }
+    nav a { color: #fff; text-decoration: none; font-weight: bold; }
+    nav .sair { margin-left: auto; }
+    h1, h2 { color: #1b5e20; }
+    table { border-collapse: collapse; width: 100%; background: #fff; }
+    th, td { border: 1px solid #ccc; padding: 6px 8px; text-align: left; }
+    th { background: #e8f5e9; }
+    .erro { color: #b71c1c; background: #ffebee; padding: 8px 12px; border-radius: 4px; }
+    .aviso { color: #1b5e20; background: #e8f5e9; padding: 8px 12px; border-radius: 4px; }
+    .LIVRE { background: #fff; } .LIVRE a { text-decoration: none; color: #2e7d32; }
+    .PENDENTE { background: #fff59d; } .CONFIRMADA { background: #a5d6a7; }
+    .PASSADO { background: #eee; color: #999; }
+    .barra { background: #e0e0e0; width: 200px; height: 14px; display: inline-block; }
+    .barra span { background: #2e7d32; height: 14px; display: block; }
+    label { display: inline-block; min-width: 140px; }
+    form.linha { display: inline; }
+</style>

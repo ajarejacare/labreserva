@@ -5,22 +5,12 @@
 <head>
     <meta charset="UTF-8">
     <title>Nova reserva</title>
+    <%@ include file="/WEB-INF/jsp/fragmentos/estilo.jspf" %>
 </head>
 <body>
+<%@ include file="/WEB-INF/jsp/fragmentos/menu.jspf" %>
 
     <h1>Solicitar reserva</h1>
-
-    <c:if test="${not empty erro}">
-        <p style="color:red">${erro}</p>
-    </c:if>
-
-    <c:if test="${not empty erros}">
-        <ul style="color:red">
-            <c:forEach var="erroItem" items="${erros}">
-                <li>${erroItem}</li>
-            </c:forEach>
-        </ul>
-    </c:if>
 
     <form method="post"
           action="${pageContext.request.contextPath}/reservas/nova">
@@ -30,7 +20,7 @@
             <c:forEach var="lab" items="${laboratorios}">
                 <option value="${lab.id}"
                     ${lab.id == reserva.laboratorioId ? 'selected' : ''}>
-                    ${lab.codigo} - ${lab.nome} (cap. ${lab.capacidade})
+                    <c:out value="${lab.codigo} - ${lab.nome}"/> (cap. ${lab.capacidade})
                 </option>
             </c:forEach>
         </select>
@@ -85,5 +75,6 @@
         Voltar à agenda
     </a></p>
 
+</main>
 </body>
 </html>
