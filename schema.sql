@@ -93,7 +93,7 @@ INSERT IGNORE INTO usuarios (nome, email, senha_hash, perfil) VALUES
     ('Aluno Teste Dois', 'aluno2@ifsp.edu.br',
      '210000:jCepJpqBuRjteJwNG4EA6g==:9VkG9Sdlzj2jwR2DU9RX1cYwMI3QJDwrVrPvOFOt6HM=', 'ALUNO'),
     ('Aluna Teste Tres', 'aluna3@ifsp.edu.br',
-     '210000:jCepJpqBuRjteJwNG4EA6g==:9VkG9Sdlzj2jwR2DU9RX1cYwMI3QJDwrPvOFOt6HM=', 'ALUNO');
+     '210000:jCepJpqBuRjteJwNG4EA6g==:9VkG9Sdlzj2jwR2DU9RX1cYwMI3QJDwrVrPvOFOt6HM=', 'ALUNO');
 
 INSERT IGNORE INTO laboratorios (codigo, nome, capacidade, recursos, ativo) VALUES
     ('LAB-01', 'Laboratorio de Informatica', 30,
@@ -199,6 +199,55 @@ WHERE l.codigo = 'LAB-02' AND u.email = 'professor@ifsp.edu.br'
         AND r.data = CURDATE() + INTERVAL 4 DAY
         AND r.hora_inicio = '09:00:00'
         AND r.hora_fim = '11:00:00'
+  );
+
+-- Reservas extras para existir exemplo de cada status tanto no passado quanto no futuro (J01).
+INSERT INTO reservas
+    (laboratorio_id, usuario_id, data, hora_inicio, hora_fim, participantes,
+     finalidade, status, criada_em, grupo_recorrencia)
+SELECT l.id, u.id, CURDATE() - INTERVAL 7 DAY, '08:00:00', '10:00:00',
+       5, 'Solicitacao passada sem resposta', 'PENDENTE', NOW(), NULL
+FROM laboratorios l CROSS JOIN usuarios u
+WHERE l.codigo = 'LAB-03' AND u.email = 'aluno2@ifsp.edu.br'
+  AND NOT EXISTS (
+      SELECT 1 FROM reservas r
+      WHERE r.laboratorio_id = l.id
+        AND r.usuario_id = u.id
+        AND r.data = CURDATE() - INTERVAL 7 DAY
+        AND r.hora_inicio = '08:00:00'
+        AND r.hora_fim = '10:00:00'
+  );
+
+INSERT INTO reservas
+    (laboratorio_id, usuario_id, data, hora_inicio, hora_fim, participantes,
+     finalidade, status, criada_em, grupo_recorrencia)
+SELECT l.id, u.id, CURDATE() + INTERVAL 6 DAY, '14:00:00', '16:00:00',
+       7, 'Solicitacao futura recusada', 'RECUSADA', NOW(), NULL
+FROM laboratorios l CROSS JOIN usuarios u
+WHERE l.codigo = 'LAB-02' AND u.email = 'aluno@ifsp.edu.br'
+  AND NOT EXISTS (
+      SELECT 1 FROM reservas r
+      WHERE r.laboratorio_id = l.id
+        AND r.usuario_id = u.id
+        AND r.data = CURDATE() + INTERVAL 6 DAY
+        AND r.hora_inicio = '14:00:00'
+        AND r.hora_fim = '16:00:00'
+  );
+
+INSERT INTO reservas
+    (laboratorio_id, usuario_id, data, hora_inicio, hora_fim, participantes,
+     finalidade, status, criada_em, grupo_recorrencia)
+SELECT l.id, u.id, CURDATE() + INTERVAL 7 DAY, '10:00:00', '12:00:00',
+       4, 'Reserva futura cancelada', 'CANCELADA', NOW(), NULL
+FROM laboratorios l CROSS JOIN usuarios u
+WHERE l.codigo = 'LAB-03' AND u.email = 'aluna3@ifsp.edu.br'
+  AND NOT EXISTS (
+      SELECT 1 FROM reservas r
+      WHERE r.laboratorio_id = l.id
+        AND r.usuario_id = u.id
+        AND r.data = CURDATE() + INTERVAL 7 DAY
+        AND r.hora_inicio = '10:00:00'
+        AND r.hora_fim = '12:00:00'
   );
 
 -- Consultas de conferência do requisito J01
